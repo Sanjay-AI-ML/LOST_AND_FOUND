@@ -1,9 +1,12 @@
 package org.example;
 
+import org.mindrot.jbcrypt.BCrypt;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Statement;
 
 @Component
@@ -51,6 +54,27 @@ public class DatabaseInitializer implements CommandLineRunner {
                         "  PRIMARY KEY (user_id)" +
                         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
                 );
+
+                // Seed Default Admin Account if not present
+                try (PreparedStatement checkAdmin = con.prepareStatement("SELECT user_id FROM users WHERE email = ?")) {
+                    checkAdmin.setString(1, "admin@lostandfound.com");
+                    try (ResultSet rs = checkAdmin.executeQuery()) {
+                        if (!rs.next()) {
+                            String adminHash = BCrypt.hashpw("Admin@123", BCrypt.gensalt(12));
+                            try (PreparedStatement insertAdmin = con.prepareStatement(
+                                    "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'ADMIN')")) {
+                                insertAdmin.setString(1, "Administrator");
+                                insertAdmin.setString(2, "admin@lostandfound.com");
+                                insertAdmin.setString(3, adminHash);
+                                insertAdmin.executeUpdate();
+                                System.out.println("Default admin user created: admin@lostandfound.com / Admin@123");
+                            }
+                        }
+                    }
+                }
+
+                // Promote any existing user with 'admin' or 'sanjay' in their email to ADMIN
+                stmt.executeUpdate("UPDATE users SET role = 'ADMIN' WHERE email LIKE '%admin%' OR email LIKE '%sanjay%'");
 
                 // 3. Items table
                 stmt.execute(
