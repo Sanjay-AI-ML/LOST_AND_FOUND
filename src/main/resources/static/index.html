@@ -39,10 +39,15 @@
                 </button>
             </nav>
 
-            <div class="nav-auth" id="nav-auth">
-                <button class="btn btn-primary" onclick="openAuthModal('login')">
-                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+            <div style="display:flex; align-items:center; gap:0.75rem;">
+                <button class="btn btn-outline btn-sm" onclick="openReportModal('LOST')" style="display:inline-flex; align-items:center; gap:0.4rem;">
+                    <i class="fa-solid fa-plus-circle" style="color:var(--primary);"></i> Report Item
                 </button>
+                <div class="nav-auth" id="nav-auth">
+                    <button class="btn btn-primary" onclick="openAuthModal('login')">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -115,6 +120,31 @@
                     <i class="fa-solid fa-magnifying-glass search-icon"></i>
                     <input type="text" id="search-input" placeholder="Search by name, location, keyword..." oninput="handleSearch()">
                 </div>
+            </div>
+
+            <!-- Category Quick Filter Chips -->
+            <div class="category-filter-bar">
+                <button class="cat-chip active" data-category="ALL" onclick="setCategoryFilter('ALL', this)">
+                    <i class="fa-solid fa-shapes"></i> All Categories
+                </button>
+                <button class="cat-chip" data-category="1" onclick="setCategoryFilter('1', this)">
+                    <i class="fa-solid fa-laptop"></i> Electronics
+                </button>
+                <button class="cat-chip" data-category="2" onclick="setCategoryFilter('2', this)">
+                    <i class="fa-solid fa-glasses"></i> Accessories
+                </button>
+                <button class="cat-chip" data-category="3" onclick="setCategoryFilter('3', this)">
+                    <i class="fa-solid fa-id-card"></i> Documents &amp; IDs
+                </button>
+                <button class="cat-chip" data-category="4" onclick="setCategoryFilter('4', this)">
+                    <i class="fa-solid fa-shirt"></i> Clothing
+                </button>
+                <button class="cat-chip" data-category="5" onclick="setCategoryFilter('5', this)">
+                    <i class="fa-solid fa-bag-shopping"></i> Bags &amp; Backpacks
+                </button>
+                <button class="cat-chip" data-category="6" onclick="setCategoryFilter('6', this)">
+                    <i class="fa-solid fa-box-open"></i> Others
+                </button>
             </div>
 
             <!-- Items Grid -->
@@ -309,6 +339,74 @@
             </div>
         </section>
     </main>
+
+    <!-- Professional Campus Footer -->
+    <footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <div class="footer-brand-title">
+                        <i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i> Campus Recovery Portal
+                    </div>
+                    <p class="footer-brand-desc">
+                        Official centralized recovery service designed to help university students and faculty safely report, identify, and recover lost belongings across campus facilities.
+                    </p>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="system-status">
+                            <span class="pulse-dot pulse-green"></span> Verification Network Live
+                        </span>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Quick Navigation</h4>
+                    <ul class="footer-links">
+                        <li><a href="javascript:void(0)" onclick="switchTab('browse')"><i class="fa-solid fa-angle-right"></i> Browse All Items</a></li>
+                        <li><a href="javascript:void(0)" onclick="openReportModal('LOST')"><i class="fa-solid fa-angle-right"></i> Report Lost Belonging</a></li>
+                        <li><a href="javascript:void(0)" onclick="openReportModal('FOUND')"><i class="fa-solid fa-angle-right"></i> Turn In Found Property</a></li>
+                        <li><a href="javascript:void(0)" onclick="switchTab('activity')"><i class="fa-solid fa-angle-right"></i> My Claims &amp; Reports</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Property Protocol</h4>
+                    <ul class="footer-links">
+                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Ownership Verification Standards</a></li>
+                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> 30-Day Holding &amp; Escrow Policy</a></li>
+                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> High-Value Asset Safeguards</a></li>
+                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Student Privacy &amp; Data Security</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Desk &amp; Security Contact</h4>
+                    <div class="footer-contact-item">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span>Student Center Complex<br>Room 104, Campus Safety Desk</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <i class="fa-solid fa-clock"></i>
+                        <span>Monday – Friday: 8:00 AM – 6:00 PM<br>Saturday: 10:00 AM – 2:00 PM</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <i class="fa-solid fa-phone"></i>
+                        <span>Campus Safety Dispatch: (555) 019-2834</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div>
+                    &copy; 2026 Campus Lost &amp; Found Asset Recovery System. All rights reserved.
+                </div>
+                <div style="display:flex; gap:1.5rem; align-items:center;">
+                    <a href="javascript:void(0)" style="color:#64748b; text-decoration:none;">Campus Security</a>
+                    <a href="javascript:void(0)" style="color:#64748b; text-decoration:none;">Privacy Policy</a>
+                    <a href="javascript:void(0)" style="color:#64748b; text-decoration:none;">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
 
     <!-- MODAL: Auth (Login & Register) -->
     <div class="modal-overlay" id="modal-auth">

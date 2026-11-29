@@ -88,28 +88,71 @@ async function loadStats() {
     }
 }
 
+// Category Configuration & Icons
+const categoryIcons = {
+    1: { icon: 'fa-laptop', name: 'Electronics', pillClass: 'cat-pill-1' },
+    2: { icon: 'fa-glasses', name: 'Accessories', pillClass: 'cat-pill-2' },
+    3: { icon: 'fa-id-card', name: 'Documents', pillClass: 'cat-pill-3' },
+    4: { icon: 'fa-shirt', name: 'Clothing', pillClass: 'cat-pill-4' },
+    5: { icon: 'fa-bag-shopping', name: 'Bags', pillClass: 'cat-pill-5' },
+    6: { icon: 'fa-box-open', name: 'Others', pillClass: 'cat-pill-6' }
+};
+
+let currentCategoryFilter = 'ALL';
+
+function renderSkeletons() {
+    const container = document.getElementById('items-container');
+    if (!container) return;
+    let html = '';
+    for (let i = 0; i < 6; i++) {
+        html += `
+            <div class="skeleton-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="skeleton-shimmer skeleton-badge"></div>
+                    <div class="skeleton-shimmer skeleton-badge"></div>
+                </div>
+                <div class="skeleton-shimmer skeleton-title"></div>
+                <div class="skeleton-shimmer skeleton-meta"></div>
+                <div class="skeleton-shimmer skeleton-text"></div>
+                <div class="skeleton-shimmer skeleton-text" style="width:80%;"></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem; padding-top:0.75rem; border-top:1px solid #f1f5f9;">
+                    <div class="skeleton-shimmer skeleton-meta" style="width:40%;"></div>
+                    <div class="skeleton-shimmer skeleton-badge"></div>
+                </div>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+}
+
 // Fetch Reports (Items Grid)
 async function loadItems() {
-    const container = document.getElementById('items-container');
-    container.innerHTML = `<div class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Loading reports...</div>`;
+    renderSkeletons();
 
     try {
-        const res = await fetch(`/api/items?filterType=${currentFilter}`);
+        const res = await fetch(`/api/items?filterType=ALL`);
         allItemsCache = await res.json();
-        renderItems(allItemsCache);
+        applyFilters();
     } catch (err) {
-        container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i><p>Unable to load reports. Please try again.</p></div>`;
+        const container = document.getElementById('items-container');
+        if (container) {
+            container.innerHTML = `<div class="empty-state"><i class="fa-solid fa-triangle-exclamation" style="color:var(--lost-color);"></i><p>Unable to connect to recovery catalog. Please refresh.</p></div>`;
+        }
     }
 }
 
 // Filter and Render Items
 function renderItems(items) {
     const container = document.getElementById('items-container');
+    if (!container) return;
+
     if (!items || items.length === 0) {
         container.innerHTML = `
             <div class="empty-state">
-                <i class="fa-solid fa-box-open"></i>
-                <p>No item reports found matching your criteria.</p>
+                <i class="fa-solid fa-folder-open"></i>
+                <p style="font-size:1.15rem; color:var(--text-main); margin-bottom:0.35rem; font-weight:700;">No listed items found</p>
+                <p style="font-size:0.875rem; color:var(--text-muted); max-width:420px; margin:0 auto 1.25rem; line-height:1.5;">No active campus reports match your selected search criteria. Try modifying your search or clear all filters.</p>
+                <button class="btn btn-outline btn-sm" onclick="clearAllFilters()"><i class="fa-solid fa-arrows-rotate"></i> Reset All Filters</button>
             </div>
         `;
         return;
@@ -118,42 +161,45 @@ function renderItems(items) {
     container.innerHTML = items.map(item => {
         const isLost = item.itemType === 'LOST';
         const typeBadge = isLost 
-            ? `<span class="badge badge-lost"><i class="fa-solid fa-triangle-exclamation"></i> Lost</span>`
-            : `<span class="badge badge-found"><i class="fa-solid fa-hand-holding-heart"></i> Found</span>`;
+            ? `<span class="badge badge-lost"><span class="pulse-dot pulse-red"></span> Lost Item</span>`
+            : `<span class="badge badge-found"><span class="pulse-dot pulse-green"></span> Found Item</span>`;
+
+        const catInfo = categoryIcons[item.categoryId] || { icon: 'fa-box', name: item.categoryName || 'General', pillClass: 'cat-pill-6' };
 
         let claimBadge = '';
         let claimBtn = '';
 
         if (!isLost) {
             if (item.approvedCount > 0) {
-                claimBadge = `<span class="badge-approved-tag"><i class="fa-solid fa-lock"></i> Claim Approved (In Handover)</span>`;
+                claimBadge = `<span class="badge-approved-tag"><i class="fa-solid fa-lock"></i> Claim Verified (Pending Handover)</span>`;
             } else {
-                claimBtn = `<button class="btn btn-primary btn-sm" onclick="openClaimModal(${item.itemId}, '${escapeHtml(item.itemName)}', '${escapeHtml(item.location)}')"><i class="fa-solid fa-file-signature"></i> Claim Item</button>`;
+                claimBtn = `<button class="btn btn-primary btn-sm" onclick="openClaimModal(${item.itemId}, '${escapeHtml(item.itemName)}', '${escapeHtml(item.location)}')"><i class="fa-solid fa-file-signature"></i> Claim Ownership</button>`;
             }
         }
 
         return `
             <div class="item-card">
                 <div>
-                    <div class="card-top">
-                        <div>
-                            <h3 class="item-title">${escapeHtml(item.itemName)}</h3>
-                            ${claimBadge}
-                        </div>
+                    <div class="item-card-header">
+                        <span class="cat-pill ${catInfo.pillClass}">
+                            <i class="fa-solid ${catInfo.icon}"></i> ${escapeHtml(item.categoryName || catInfo.name)}
+                        </span>
                         ${typeBadge}
                     </div>
 
-                    <div class="meta-row">
-                        <span class="meta-item"><i class="fa-solid fa-tag"></i> ${escapeHtml(item.categoryName || 'General')}</span>
-                        <span class="meta-item"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.location)}</span>
+                    <h3 class="item-title">${escapeHtml(item.itemName)}</h3>
+                    ${claimBadge}
+
+                    <div class="meta-row" style="margin-top:0.75rem;">
+                        <span class="meta-item"><i class="fa-solid fa-location-dot" style="color:var(--primary);"></i> ${escapeHtml(item.location)}</span>
                         <span class="meta-item"><i class="fa-regular fa-calendar"></i> ${escapeHtml(item.itemDate)}</span>
                     </div>
 
-                    <p class="item-desc">${escapeHtml(item.description || 'No additional description provided.')}</p>
+                    <p class="item-desc">${escapeHtml(item.description || 'No additional identifying details provided.')}</p>
                 </div>
 
                 <div class="card-footer">
-                    <span class="reported-by">Reported by: <strong>${escapeHtml(item.userName || 'Student')}</strong></span>
+                    <span class="reported-by"><i class="fa-solid fa-user-check" style="font-size:0.75rem; color:#10b981;"></i> Reported by <strong>${escapeHtml(item.userName || 'Student')}</strong></span>
                     ${claimBtn}
                 </div>
             </div>
@@ -161,22 +207,38 @@ function renderItems(items) {
     }).join('');
 }
 
-// Live Search Filter
-function handleSearch() {
-    const query = document.getElementById('search-input').value.toLowerCase().trim();
-    if (!query) {
-        renderItems(allItemsCache);
-        return;
-    }
+// Unified Filter Application
+function applyFilters() {
+    const query = (document.getElementById('search-input')?.value || '').toLowerCase().trim();
 
-    const filtered = allItemsCache.filter(item => {
-        return (item.itemName && item.itemName.toLowerCase().includes(query)) ||
-               (item.description && item.description.toLowerCase().includes(query)) ||
-               (item.location && item.location.toLowerCase().includes(query)) ||
-               (item.categoryName && item.categoryName.toLowerCase().includes(query));
+    let filtered = allItemsCache.filter(item => {
+        // 1. Text Search
+        const matchesSearch = !query ||
+            (item.itemName && item.itemName.toLowerCase().includes(query)) ||
+            (item.description && item.description.toLowerCase().includes(query)) ||
+            (item.location && item.location.toLowerCase().includes(query)) ||
+            (item.categoryName && item.categoryName.toLowerCase().includes(query));
+
+        // 2. Type Filter (ALL / LOST / FOUND)
+        let matchesType = true;
+        if (currentFilter === 'LOST') matchesType = item.itemType === 'LOST';
+        else if (currentFilter === 'FOUND') matchesType = item.itemType === 'FOUND';
+
+        // 3. Category Filter
+        let matchesCat = true;
+        if (currentCategoryFilter !== 'ALL') {
+            matchesCat = item.categoryId == currentCategoryFilter;
+        }
+
+        return matchesSearch && matchesType && matchesCat;
     });
 
     renderItems(filtered);
+}
+
+// Live Search Filter
+function handleSearch() {
+    applyFilters();
 }
 
 // Filter Tab Switcher (All / Lost / Found)
@@ -184,7 +246,32 @@ function setFilter(filter, el) {
     currentFilter = filter;
     document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
-    loadItems();
+    applyFilters();
+}
+
+// Category Filter Switcher
+function setCategoryFilter(catId, el) {
+    currentCategoryFilter = catId;
+    document.querySelectorAll('.category-filter-bar .cat-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    applyFilters();
+}
+
+// Reset All Filters
+function clearAllFilters() {
+    currentFilter = 'ALL';
+    currentCategoryFilter = 'ALL';
+    const searchInput = document.getElementById('search-input');
+    if (searchInput) searchInput.value = '';
+
+    document.querySelectorAll('.filter-pills .pill').forEach(p => {
+        p.classList.toggle('active', p.getAttribute('data-filter') === 'ALL');
+    });
+    document.querySelectorAll('.category-filter-bar .cat-chip').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-category') === 'ALL');
+    });
+
+    applyFilters();
 }
 
 // Navigation Tab Switcher (Browse, Activity, Admin)
