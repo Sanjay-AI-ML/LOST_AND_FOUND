@@ -210,11 +210,26 @@ function switchTab(tab) {
 
 // Activity Sub-Tab Switcher
 function switchActivitySubTab(sub, el) {
-    document.querySelectorAll('.activity-tabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.subtab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('#view-activity .sub-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#view-activity .subtab-panel').forEach(p => p.classList.remove('active'));
 
     el.classList.add('active');
     document.getElementById(`subtab-my-${sub}`).classList.add('active');
+}
+
+// Admin Sub-Tab Switcher
+function switchAdminSubtab(sub) {
+    document.querySelectorAll('#view-admin .sub-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#view-admin .subtab-panel').forEach(p => p.classList.remove('active'));
+
+    const btn = document.getElementById(`admin-subtab-${sub}`);
+    const panel = document.getElementById(`admin-panel-${sub}`);
+    if (btn) btn.classList.add('active');
+    if (panel) panel.classList.add('active');
+
+    if (sub === 'claims') loadAdminClaims();
+    else if (sub === 'items') loadAdminItems();
+    else if (sub === 'users') loadAdminUsers();
 }
 
 // Load Activity Data (My Reported Items and My Claims)
@@ -309,6 +324,14 @@ async function closeUserItem(itemId) {
 // Load Admin Console Data
 async function loadAdminConsole() {
     if (!currentUser || currentUser.role !== 'ADMIN') return;
+    loadAdminClaims();
+    loadAdminItems();
+    loadAdminUsers();
+}
+
+// 1. Admin Claims Queue
+async function loadAdminClaims() {
+    if (!currentUser || currentUser.role !== 'ADMIN') return;
 
     try {
         const res = await fetch('/api/claims/all');
@@ -328,16 +351,31 @@ async function loadAdminConsole() {
                             <button class="btn btn-danger-outline btn-sm" onclick="handleClaimReview(${c.claimId}, 'REJECTED')">
                                 <i class="fa-solid fa-xmark"></i> Reject
                             </button>
+                            <button class="btn btn-danger-outline btn-sm" onclick="handleDeleteAdminClaim(${c.claimId})" title="Delete Claim">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                         </div>
                     `;
                 } else if (c.claimStatus === 'APPROVED') {
                     actionButtons = `
-                        <button class="btn btn-primary btn-sm" onclick="handleMarkReturned(${c.claimId})">
-                            <i class="fa-solid fa-handshake"></i> Mark Returned
-                        </button>
+                        <div class="action-group">
+                            <button class="btn btn-primary btn-sm" onclick="handleMarkReturned(${c.claimId})">
+                                <i class="fa-solid fa-handshake"></i> Mark Returned
+                            </button>
+                            <button class="btn btn-danger-outline btn-sm" onclick="handleDeleteAdminClaim(${c.claimId})" title="Delete Claim">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
                     `;
                 } else {
-                    actionButtons = `<span class="text-muted" style="font-size:0.8rem;">Reviewed by ${escapeHtml(c.reviewerName || 'Admin')}</span>`;
+                    actionButtons = `
+                        <div class="action-group">
+                            <span class="text-muted" style="font-size:0.8rem;">Reviewed by ${escapeHtml(c.reviewerName || 'Admin')}</span>
+                            <button class="btn btn-danger-outline btn-sm" onclick="handleDeleteAdminClaim(${c.claimId})" title="Delete Claim">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
                 }
 
                 return `
@@ -383,7 +421,7 @@ async function handleClaimReview(claimId, status) {
         const data = await res.json();
         if (data.success) {
             showToast(data.message, "success");
-            loadAdminConsole();
+            loadAdminClaims();
             loadStats();
         } else {
             showToast(data.message, "error");
@@ -402,13 +440,279 @@ async function handleMarkReturned(claimId) {
         const data = await res.json();
         if (data.success) {
             showToast(data.message, "success");
-            loadAdminConsole();
+            loadAdminClaims();
             loadStats();
         } else {
             showToast(data.message, "error");
         }
     } catch (e) {
         showToast("Network error. Please try again.", "error");
+    }
+}
+
+// Admin Action: Delete Claim
+async function handleDeleteAdminClaim(claimId) {
+    if (!confirm(`Are you sure you want to permanently delete Claim #${claimId}?`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/claims/${claimId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message || "Claim deleted successfully.", "success");
+            loadAdminClaims();
+            loadStats();
+        } else {
+            showToast(data.message || "Failed to delete claim.", "error");
+        }
+    } catch (err) {
+        showToast("Error deleting claim.", "error");
+    }
+}
+
+// 2. Admin Items Management (Full Edit & Delete)
+let allAdminItemsCache = [];
+
+async function loadAdminItems() {
+    if (!currentUser || currentUser.role !== 'ADMIN') return;
+
+    try {
+        const res = await fetch('/api/items?filterType=ALL');
+        allAdminItemsCache = await res.json();
+
+        const countEl = document.getElementById('admin-items-count');
+        if (countEl) countEl.textContent = allAdminItemsCache.length;
+
+        renderAdminItems(allAdminItemsCache);
+    } catch (e) {
+        console.error("Error loading admin items:", e);
+    }
+}
+
+function filterAdminItems() {
+    const search = (document.getElementById('admin-items-search').value || '').toLowerCase().trim();
+    const filter = document.getElementById('admin-items-filter').value;
+
+    let filtered = allAdminItemsCache.filter(item => {
+        const matchesSearch = !search || 
+            item.itemName.toLowerCase().includes(search) || 
+            item.location.toLowerCase().includes(search) || 
+            item.categoryName.toLowerCase().includes(search) ||
+            (item.description && item.description.toLowerCase().includes(search));
+
+        let matchesFilter = true;
+        if (filter === 'LOST') matchesFilter = item.itemType === 'LOST';
+        else if (filter === 'FOUND') matchesFilter = item.itemType === 'FOUND';
+        else if (filter === 'OPEN') matchesFilter = item.status === 'OPEN';
+        else if (filter === 'RETURNED') matchesFilter = item.status === 'RETURNED';
+        else if (filter === 'CLOSED') matchesFilter = item.status === 'CLOSED';
+
+        return matchesSearch && matchesFilter;
+    });
+
+    renderAdminItems(filtered);
+}
+
+function renderAdminItems(items) {
+    const tbody = document.getElementById('admin-items-tbody');
+    if (!tbody) return;
+
+    if (!items || items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center">No matching items found.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = items.map(item => {
+        const typeClass = item.itemType === 'LOST' ? 'status-rejected' : 'status-approved';
+        const statusClass = item.status === 'OPEN' ? 'status-pending' : (item.status === 'RETURNED' ? 'status-approved' : 'status-rejected');
+
+        return `
+            <tr>
+                <td><strong>#${item.itemId}</strong></td>
+                <td>
+                    <strong>${escapeHtml(item.itemName)}</strong>
+                    ${item.description ? `<br><span class="text-muted" style="font-size:0.75rem;">${escapeHtml(item.description.length > 55 ? item.description.substring(0, 55) + '...' : item.description)}</span>` : ''}
+                </td>
+                <td><span class="status-pill ${typeClass}">${item.itemType}</span></td>
+                <td>${escapeHtml(item.categoryName)}</td>
+                <td>${escapeHtml(item.location)}</td>
+                <td>${escapeHtml(item.itemDate)}</td>
+                <td><span class="status-pill ${statusClass}">${item.status}</span></td>
+                <td>${escapeHtml(item.userName || 'User #' + item.userId)}</td>
+                <td>
+                    <div class="action-group">
+                        <button class="btn btn-outline btn-sm" onclick="openEditItemModal(${item.itemId})" title="Edit Item">
+                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                        </button>
+                        <button class="btn btn-danger-outline btn-sm" onclick="handleDeleteAdminItem(${item.itemId})" title="Delete Item">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openEditItemModal(itemId) {
+    const item = allAdminItemsCache.find(i => i.itemId === itemId);
+    if (!item) return;
+
+    document.getElementById('edit-item-id').value = item.itemId;
+    document.getElementById('edit-item-name').value = item.itemName;
+    document.getElementById('edit-item-type').value = item.itemType;
+    document.getElementById('edit-item-category').value = item.categoryId;
+    document.getElementById('edit-item-status').value = item.status;
+    document.getElementById('edit-item-date').value = item.itemDate;
+    document.getElementById('edit-item-location').value = item.location;
+    document.getElementById('edit-item-desc').value = item.description || '';
+
+    document.getElementById('modal-edit-item').classList.add('open');
+}
+
+async function handleEditItemSubmit(e) {
+    e.preventDefault();
+    const itemId = document.getElementById('edit-item-id').value;
+    const body = {
+        itemName: document.getElementById('edit-item-name').value.trim(),
+        itemType: document.getElementById('edit-item-type').value,
+        categoryId: parseInt(document.getElementById('edit-item-category').value),
+        status: document.getElementById('edit-item-status').value,
+        itemDate: document.getElementById('edit-item-date').value,
+        location: document.getElementById('edit-item-location').value.trim(),
+        description: document.getElementById('edit-item-desc').value.trim()
+    };
+
+    try {
+        const res = await fetch(`/api/admin/items/${itemId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (data.success) {
+            closeModal('modal-edit-item');
+            showToast("Item updated successfully!", "success");
+            loadAdminItems();
+            loadItems();
+            loadStats();
+        } else {
+            showToast(data.message || "Failed to update item.", "error");
+        }
+    } catch (err) {
+        showToast("Error updating item.", "error");
+    }
+}
+
+async function handleDeleteAdminItem(itemId) {
+    if (!confirm(`Are you sure you want to permanently delete Item #${itemId}? This will also delete any claims for this item.`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/items/${itemId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message || "Item deleted.", "success");
+            loadAdminItems();
+            loadItems();
+            loadStats();
+        } else {
+            showToast(data.message || "Failed to delete item.", "error");
+        }
+    } catch (err) {
+        showToast("Error deleting item.", "error");
+    }
+}
+
+// 3. Admin Users Management (Role Control & Removal)
+async function loadAdminUsers() {
+    if (!currentUser || currentUser.role !== 'ADMIN') return;
+
+    try {
+        const res = await fetch('/api/admin/users');
+        const data = await res.json();
+        const tbody = document.getElementById('admin-users-tbody');
+        const countEl = document.getElementById('admin-users-count');
+
+        if (data.success && data.data && data.data.length > 0) {
+            if (countEl) countEl.textContent = data.data.length;
+
+            tbody.innerHTML = data.data.map(u => {
+                const isMe = currentUser && currentUser.userId === u.userId;
+                const roleClass = u.role === 'ADMIN' ? 'role-admin' : 'role-student';
+                const nextRole = u.role === 'ADMIN' ? 'STUDENT' : 'ADMIN';
+                const toggleBtnText = u.role === 'ADMIN' ? 'Demote to Student' : 'Promote to Admin';
+
+                return `
+                    <tr>
+                        <td><strong>#${u.userId}</strong></td>
+                        <td>
+                            <strong>${escapeHtml(u.name)}</strong>
+                            ${isMe ? ' <span class="status-pill status-approved" style="font-size:0.7rem;">You</span>' : ''}
+                        </td>
+                        <td>${escapeHtml(u.email)}</td>
+                        <td><span class="user-role-badge ${roleClass}">${u.role}</span></td>
+                        <td>${u.itemsCount}</td>
+                        <td>${u.claimsCount}</td>
+                        <td>
+                            <div class="action-group">
+                                ${!isMe ? `
+                                    <button class="btn btn-outline btn-sm" onclick="handleToggleUserRole(${u.userId}, '${nextRole}')">
+                                        <i class="fa-solid fa-arrows-rotate"></i> ${toggleBtnText}
+                                    </button>
+                                    <button class="btn btn-danger-outline btn-sm" onclick="handleDeleteUser(${u.userId}, '${escapeHtml(u.name)}')" title="Delete User">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                ` : '<span class="text-muted" style="font-size:0.8rem;">Current Account</span>'}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } else {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center">No users found.</td></tr>`;
+        }
+    } catch (e) {
+        console.error("Error loading admin users:", e);
+    }
+}
+
+async function handleToggleUserRole(userId, newRole) {
+    if (!confirm(`Change user role to ${newRole}?`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/users/${userId}/role`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: newRole })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message || "User role updated.", "success");
+            loadAdminUsers();
+        } else {
+            showToast(data.message || "Failed to update role.", "error");
+        }
+    } catch (err) {
+        showToast("Error updating user role.", "error");
+    }
+}
+
+async function handleDeleteUser(userId, name) {
+    if (!confirm(`Are you sure you want to permanently delete user "${name}" (ID #${userId})? All reports and claims by this user will also be removed.`)) return;
+
+    try {
+        const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+            showToast(data.message || "User deleted.", "success");
+            loadAdminUsers();
+            loadAdminItems();
+            loadItems();
+            loadStats();
+        } else {
+            showToast(data.message || "Failed to delete user.", "error");
+        }
+    } catch (err) {
+        showToast("Error deleting user.", "error");
     }
 }
 

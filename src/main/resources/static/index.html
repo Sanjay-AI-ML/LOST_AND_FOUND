@@ -191,34 +191,120 @@
             <div class="section-header admin-header">
                 <div>
                     <h2><i class="fa-solid fa-shield-halved"></i> Administrator Console</h2>
-                    <p>Review verification claims, approve rightful owners, and mark items returned.</p>
+                    <p>Total management: verify claims, edit or remove item reports, and control user roles.</p>
                 </div>
                 <div class="admin-badge">Admin Privileges Active</div>
             </div>
 
-            <!-- Admin Claims Queue -->
-            <div class="admin-block">
-                <div class="block-title">
-                    <h3><i class="fa-solid fa-inbox"></i> Verification Claims Queue</h3>
-                    <span class="sub-text">Approve legitimate claims. Other rival claims for the same item will automatically be rejected.</span>
+            <!-- Admin Sub-navigation Tabs -->
+            <div class="activity-tabs" style="margin-top: 1rem;">
+                <button class="sub-tab-btn active" id="admin-subtab-claims" onclick="switchAdminSubtab('claims')">
+                    <i class="fa-solid fa-clipboard-check"></i> Claims Queue
+                </button>
+                <button class="sub-tab-btn" id="admin-subtab-items" onclick="switchAdminSubtab('items')">
+                    <i class="fa-solid fa-cubes"></i> All Items Management (<span id="admin-items-count">0</span>)
+                </button>
+                <button class="sub-tab-btn" id="admin-subtab-users" onclick="switchAdminSubtab('users')">
+                    <i class="fa-solid fa-users-gear"></i> User Accounts (<span id="admin-users-count">0</span>)
+                </button>
+            </div>
+
+            <!-- Admin Subtab 1: Claims Queue -->
+            <div id="admin-panel-claims" class="subtab-panel active">
+                <div class="admin-block">
+                    <div class="block-title">
+                        <h3><i class="fa-solid fa-inbox"></i> Verification Claims Queue</h3>
+                        <span class="sub-text">Approve legitimate claims. Other rival claims for the same item will automatically be rejected.</span>
+                    </div>
+                    <div class="table-card">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Claim ID</th>
+                                    <th>Item Details</th>
+                                    <th>Claimant</th>
+                                    <th>Reason &amp; Proof</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-claims-tbody">
+                                <tr><td colspan="7" class="text-center">Loading claims queue...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="table-card">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Claim ID</th>
-                                <th>Item Details</th>
-                                <th>Claimant</th>
-                                <th>Reason &amp; Proof</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="admin-claims-tbody">
-                            <tr><td colspan="7" class="text-center">Loading claims queue...</td></tr>
-                        </tbody>
-                    </table>
+            </div>
+
+            <!-- Admin Subtab 2: All Items Management -->
+            <div id="admin-panel-items" class="subtab-panel">
+                <div class="admin-block">
+                    <div class="block-title" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                        <div>
+                            <h3><i class="fa-solid fa-cubes"></i> Total Items Control</h3>
+                            <span class="sub-text">Edit any item listing, modify status, update details, or delete reported entries.</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="text" id="admin-items-search" placeholder="Search items..." oninput="filterAdminItems()" style="padding: 0.4rem 0.75rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 0.85rem;">
+                            <select id="admin-items-filter" onchange="filterAdminItems()" style="padding: 0.4rem 0.75rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 0.85rem;">
+                                <option value="ALL">All Items</option>
+                                <option value="LOST">Lost Only</option>
+                                <option value="FOUND">Found Only</option>
+                                <option value="OPEN">Open Only</option>
+                                <option value="RETURNED">Returned Only</option>
+                                <option value="CLOSED">Closed Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-card">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Item Name</th>
+                                    <th>Type</th>
+                                    <th>Category</th>
+                                    <th>Location</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Reported By</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-items-tbody">
+                                <tr><td colspan="9" class="text-center">Loading items...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Subtab 3: User Accounts & Roles -->
+            <div id="admin-panel-users" class="subtab-panel">
+                <div class="admin-block">
+                    <div class="block-title">
+                        <h3><i class="fa-solid fa-users-gear"></i> User Accounts &amp; Permissions</h3>
+                        <span class="sub-text">Manage registered accounts, toggle between Student and Admin privileges, or remove users.</span>
+                    </div>
+                    <div class="table-card">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>User ID</th>
+                                    <th>Full Name</th>
+                                    <th>Email Address</th>
+                                    <th>Role</th>
+                                    <th>Items Reported</th>
+                                    <th>Claims Submitted</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody">
+                                <tr><td colspan="7" class="text-center">Loading users...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>
@@ -291,40 +377,40 @@
                 <div class="form-row">
                     <div class="form-group col">
                         <label>Item Name *</label>
-                        <input type="text" id="rep-name" required placeholder="e.g. Sony WH-1000XM4 Headphones">
+                        <input type="text" id="report-name" required placeholder="e.g. Blue HydroFlask, Casio Watch">
                     </div>
                     <div class="form-group col">
                         <label>Category *</label>
-                        <select id="rep-category" required>
-                            <option value="">Select Category...</option>
-                            <option value="1">1. Electronics</option>
-                            <option value="2">2. Accessories</option>
-                            <option value="3">3. Documents</option>
-                            <option value="4">4. Clothing</option>
-                            <option value="5">5. Bags</option>
-                            <option value="6">6. Others</option>
+                        <select id="report-category" required>
+                            <option value="">Select Category</option>
+                            <option value="1">Electronics</option>
+                            <option value="2">Accessories</option>
+                            <option value="3">Documents</option>
+                            <option value="4">Clothing</option>
+                            <option value="5">Bags</option>
+                            <option value="6">Others</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group col">
-                        <label>Location *</label>
-                        <input type="text" id="rep-location" required placeholder="e.g. Library 2nd Floor, Desk 14">
+                        <label>Location on Campus *</label>
+                        <input type="text" id="report-location" required placeholder="e.g. Library 2nd Floor, Cafeteria">
                     </div>
                     <div class="form-group col">
                         <label>Date *</label>
-                        <input type="date" id="rep-date" required>
+                        <input type="date" id="report-date" required>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Detailed Description</label>
-                    <textarea id="rep-desc" rows="3" placeholder="Color, brand markings, stickers, distinctive scratches, or specifics..."></textarea>
+                    <label>Description (Optional)</label>
+                    <textarea id="report-desc" rows="3" placeholder="Provide distinct markings, color, brand, stickers, or unique features..."></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block">
-                    <i class="fa-solid fa-paper-plane"></i> Submit Report
+                    <i class="fa-solid fa-paper-plane"></i> Publish Report
                 </button>
             </form>
         </div>
@@ -353,6 +439,70 @@
                 <button type="submit" class="btn btn-primary btn-block">
                     <i class="fa-solid fa-check"></i> Submit Claim for Review
                 </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Admin Edit Item -->
+    <div class="modal-overlay" id="modal-edit-item">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('modal-edit-item')">&times;</button>
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-pen-to-square"></i> Edit Item Listing</h3>
+                <p>Administrator override: modify all item attributes and status.</p>
+            </div>
+            <form id="form-edit-item" onsubmit="handleEditItemSubmit(event)">
+                <input type="hidden" id="edit-item-id">
+                <div class="form-group">
+                    <label>Item Name *</label>
+                    <input type="text" id="edit-item-name" required placeholder="Item title">
+                </div>
+                <div class="form-row">
+                    <div class="form-group col">
+                        <label>Item Type *</label>
+                        <select id="edit-item-type" required>
+                            <option value="LOST">LOST</option>
+                            <option value="FOUND">FOUND</option>
+                        </select>
+                    </div>
+                    <div class="form-group col">
+                        <label>Category *</label>
+                        <select id="edit-item-category" required>
+                            <option value="1">Electronics</option>
+                            <option value="2">Accessories</option>
+                            <option value="3">Documents</option>
+                            <option value="4">Clothing</option>
+                            <option value="5">Bags</option>
+                            <option value="6">Others</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col">
+                        <label>Status *</label>
+                        <select id="edit-item-status" required>
+                            <option value="OPEN">OPEN</option>
+                            <option value="RETURNED">RETURNED</option>
+                            <option value="CLOSED">CLOSED</option>
+                        </select>
+                    </div>
+                    <div class="form-group col">
+                        <label>Date *</label>
+                        <input type="date" id="edit-item-date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Campus Location *</label>
+                    <input type="text" id="edit-item-location" required placeholder="Where was it lost/found?">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="edit-item-desc" rows="3" placeholder="Item description..."></textarea>
+                </div>
+                <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1rem;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-item')">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Save Changes</button>
+                </div>
             </form>
         </div>
     </div>

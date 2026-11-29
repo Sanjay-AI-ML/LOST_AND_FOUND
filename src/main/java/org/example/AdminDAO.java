@@ -1,10 +1,15 @@
-
 package org.example;
+
+import org.example.dto.ItemEditRequest;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class AdminDAO {
 
@@ -49,9 +54,11 @@ public class AdminDAO {
             }
 
             if (!found) {
-                System.out.println("No claims found.");
+                System.out.println("No claims available for review.");
+                return false;
             }
-            return found;
+
+            return true;
 
         } catch (SQLException e) {
             System.out.println("Unable to retrieve claims!");
@@ -62,38 +69,35 @@ public class AdminDAO {
 
     public boolean updateClaimStatus(int claimId, String status, int adminId) {
 
-        String findClaim = "SELECT item_id, claim_status FROM claims WHERE claim_id = ?";
-        String lockItem = "SELECT status FROM items WHERE item_id = ? FOR UPDATE";
-        String checkApproved = "SELECT COUNT(*) FROM claims WHERE item_id = ? AND claim_status = 'APPROVED'";
+        String getItemIdSql = "SELECT item_id FROM claims WHERE claim_id = ?";
         String updateClaim = "UPDATE claims SET claim_status = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE claim_id = ?";
         String autoRejectOthers = "UPDATE claims SET claim_status = 'REJECTED', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP WHERE item_id = ? AND claim_id != ? AND claim_status = 'PENDING'";
+        String lockItem = "SELECT status FROM items WHERE item_id = ? FOR UPDATE";
+        String checkApproved = "SELECT COUNT(*) FROM claims WHERE item_id = ? AND claim_status = 'APPROVED'";
 
         try (Connection con = DatabaseConnection.getConnection()) {
+
+            if (con == null) {
+                System.out.println("Database connection unavailable.");
+                return false;
+            }
 
             con.setAutoCommit(false);
 
             try {
-                int itemId;
-                String currentClaimStatus;
-
-                // 1. Find the claim
-                try (PreparedStatement ps = con.prepareStatement(findClaim)) {
+                // Find item_id associated with claim
+                int itemId = -1;
+                try (PreparedStatement ps = con.prepareStatement(getItemIdSql)) {
                     ps.setInt(1, claimId);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (!rs.next()) {
-                            System.out.println("Claim ID " + claimId + " not found.");
+                        if (rs.next()) {
+                            itemId = rs.getInt("item_id");
+                        } else {
+                            System.out.println("Claim ID not found.");
                             con.rollback();
                             return false;
                         }
-                        itemId = rs.getInt("item_id");
-                        currentClaimStatus = rs.getString("claim_status");
                     }
-                }
-
-                if (!"PENDING".equalsIgnoreCase(currentClaimStatus)) {
-                    System.out.println("Claim ID " + claimId + " is already " + currentClaimStatus + " and cannot be updated.");
-                    con.rollback();
-                    return false;
                 }
 
                 if ("APPROVED".equalsIgnoreCase(status)) {
@@ -208,6 +212,101 @@ public class AdminDAO {
 
         } catch (SQLException e) {
             System.out.println("Unable to close item report!");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // --- FULL ADMIN CONTROLS (EDIT/DELETE ITEMS, USERS, CLAIMS) ---
+
+    public boolean editItem(int itemId, ItemEditRequest req) {
+        String sql = "UPDATE items SET item_name = ?, category_id = ?, description = ?, location = ?, item_type = ?, item_date = ?, status = ? WHERE item_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, req.getItemName().trim());
+            ps.setInt(2, req.getCategoryId());
+            ps.setString(3, req.getDescription() != null ? req.getDescription().trim() : "");
+            ps.setString(4, req.getLocation().trim());
+            ps.setString(5, req.getItemType().trim().toUpperCase());
+            ps.setDate(6, java.sql.Date.valueOf(req.getItemDate()));
+            ps.setString(7, req.getStatus().trim().toUpperCase());
+            ps.setInt(8, itemId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean deleteItem(int itemId) {
+        String sql = "DELETE FROM items WHERE item_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, itemId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public List<Map<String, Object>> getAllUsers() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        String sql = "SELECT u.user_id, u.name, u.email, u.role, " +
+                "(SELECT COUNT(*) FROM items i WHERE i.user_id = u.user_id) AS items_count, " +
+                "(SELECT COUNT(*) FROM claims c WHERE c.user_id = u.user_id) AS claims_count " +
+                "FROM users u ORDER BY u.user_id ASC";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Map<String, Object> map = new HashMap<>();
+                map.put("userId", rs.getInt("user_id"));
+                map.put("name", rs.getString("name"));
+                map.put("email", rs.getString("email"));
+                map.put("role", rs.getString("role"));
+                map.put("itemsCount", rs.getInt("items_count"));
+                map.put("claimsCount", rs.getInt("claims_count"));
+                list.add(map);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public boolean updateUserRole(int userId, String role) {
+        String sql = "UPDATE users SET role = ? WHERE user_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, role.trim().toUpperCase());
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean deleteUser(int userId) {
+        String sql = "DELETE FROM users WHERE user_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean deleteClaim(int claimId) {
+        String sql = "DELETE FROM claims WHERE claim_id = ?";
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, claimId);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
