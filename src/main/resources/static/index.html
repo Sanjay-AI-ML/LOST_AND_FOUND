@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lost & Found Portal | Campus Asset Recovery</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="brand" onclick="switchTab('browse')">
+                <div class="brand-icon">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-title">Lost &amp; Found</span>
+                    <span class="brand-sub">Campus Recovery Portal</span>
+                </div>
+            </div>
+
+            <nav class="nav-links">
+                <button class="nav-btn active" id="tab-btn-browse" onclick="switchTab('browse')">
+                    <i class="fa-solid fa-layer-group"></i> Browse Reports
+                </button>
+                <button class="nav-btn" id="tab-btn-activity" onclick="switchTab('activity')" style="display:none;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> My Activity
+                </button>
+                <button class="nav-btn" id="tab-btn-admin" onclick="switchTab('admin')" style="display:none;">
+                    <i class="fa-solid fa-shield-halved"></i> Admin Console
+                </button>
+            </nav>
+
+            <div class="nav-auth" id="nav-auth">
+                <button class="btn btn-primary" onclick="openAuthModal('login')">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <i class="fa-solid fa-circle-check"></i> Official Student &amp; Campus Portal
+                </div>
+                <h1 class="hero-heading">Lost Something? Found an Item?</h1>
+                <p class="hero-subtext">
+                    Connect lost belongings with their owners swiftly and securely. Report, track, and claim items through our verified campus portal.
+                </p>
+                <div class="hero-actions">
+                    <button class="btn btn-warning" onclick="openReportModal('LOST')">
+                        <i class="fa-solid fa-triangle-exclamation"></i> Report Lost Item
+                    </button>
+                    <button class="btn btn-success" onclick="openReportModal('FOUND')">
+                        <i class="fa-solid fa-hand-holding-heart"></i> Report Found Item
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon stat-blue"><i class="fa-solid fa-boxes-stacked"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-num" id="stat-total">0</span>
+                        <span class="stat-label">Total Reports</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-amber"><i class="fa-solid fa-door-open"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-num" id="stat-open">0</span>
+                        <span class="stat-label">Open Items</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-purple"><i class="fa-solid fa-file-signature"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-num" id="stat-pending">0</span>
+                        <span class="stat-label">Pending Claims</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-green"><i class="fa-solid fa-circle-check"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-num" id="stat-resolved">0</span>
+                        <span class="stat-label">Recovered</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: Browse Reports -->
+        <section id="view-browse" class="view-panel active">
+            <div class="controls-bar">
+                <div class="filter-pills">
+                    <button class="pill active" data-filter="ALL" onclick="setFilter('ALL', this)">All Items</button>
+                    <button class="pill" data-filter="LOST" onclick="setFilter('LOST', this)"><i class="fa-solid fa-circle text-lost"></i> Lost Items</button>
+                    <button class="pill" data-filter="FOUND" onclick="setFilter('FOUND', this)"><i class="fa-solid fa-circle text-found"></i> Found Items</button>
+                </div>
+
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search by name, location, keyword..." oninput="handleSearch()">
+                </div>
+            </div>
+
+            <!-- Items Grid -->
+            <div class="items-grid" id="items-container">
+                <div class="loading-state">
+                    <i class="fa-solid fa-spinner fa-spin"></i> Loading reports...
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: My Activity -->
+        <section id="view-activity" class="view-panel">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> My Activity</h2>
+                <p>Track your reported items and claims submitted for verification.</p>
+            </div>
+
+            <div class="activity-tabs">
+                <button class="sub-tab-btn active" onclick="switchActivitySubTab('items', this)">
+                    <i class="fa-solid fa-box-archive"></i> Items I Reported (<span id="my-items-count">0</span>)
+                </button>
+                <button class="sub-tab-btn" onclick="switchActivitySubTab('claims', this)">
+                    <i class="fa-solid fa-clipboard-check"></i> My Claims (<span id="my-claims-count">0</span>)
+                </button>
+            </div>
+
+            <!-- SubTab: My Reported Items -->
+            <div id="subtab-my-items" class="subtab-panel active">
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Item ID</th>
+                                <th>Item Name</th>
+                                <th>Type</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-items-tbody">
+                            <tr><td colspan="8" class="text-center">Loading your reported items...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SubTab: My Claims -->
+            <div id="subtab-my-claims" class="subtab-panel">
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Item Name</th>
+                                <th>Reason Provided</th>
+                                <th>Submitted Date</th>
+                                <th>Review Status</th>
+                                <th>Reviewed At</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-claims-tbody">
+                            <tr><td colspan="6" class="text-center">Loading your submitted claims...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: Admin Console -->
+        <section id="view-admin" class="view-panel">
+            <div class="section-header admin-header">
+                <div>
+                    <h2><i class="fa-solid fa-shield-halved"></i> Administrator Console</h2>
+                    <p>Review verification claims, approve rightful owners, and mark items returned.</p>
+                </div>
+                <div class="admin-badge">Admin Privileges Active</div>
+            </div>
+
+            <!-- Admin Claims Queue -->
+            <div class="admin-block">
+                <div class="block-title">
+                    <h3><i class="fa-solid fa-inbox"></i> Verification Claims Queue</h3>
+                    <span class="sub-text">Approve legitimate claims. Other rival claims for the same item will automatically be rejected.</span>
+                </div>
+                <div class="table-card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Item Details</th>
+                                <th>Claimant</th>
+                                <th>Reason &amp; Proof</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-claims-tbody">
+                            <tr><td colspan="7" class="text-center">Loading claims queue...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: Auth (Login & Register) -->
+    <div class="modal-overlay" id="modal-auth">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('modal-auth')">&times;</button>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-auth-login" onclick="switchAuthTab('login')">Sign In</button>
+                <button class="auth-tab" id="tab-auth-register" onclick="switchAuthTab('register')">Create Account</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="form-login" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+                    <input type="email" id="login-email" required placeholder="e.g. student@college.edu">
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="form-register" onsubmit="handleRegister(event)" style="display:none;">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-user"></i> Full Name</label>
+                    <input type="text" id="reg-name" required placeholder="e.g. Alex Johnson">
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-envelope"></i> Email Address</label>
+                    <input type="email" id="reg-email" required placeholder="e.g. alex@college.edu">
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="reg-password" required placeholder="Choose a secure password">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Report Item -->
+    <div class="modal-overlay" id="modal-report">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('modal-report')">&times;</button>
+            <div class="modal-header">
+                <h3 id="report-modal-title"><i class="fa-solid fa-plus-circle"></i> Report an Item</h3>
+                <p>Provide accurate details to assist with fast identification.</p>
+            </div>
+            <form id="form-report" onsubmit="handleReportSubmit(event)">
+                <div class="form-group">
+                    <label>Report Type</label>
+                    <div class="type-selector">
+                        <label class="type-opt type-opt-lost">
+                            <input type="radio" name="reportType" value="LOST" id="radio-type-lost">
+                            <span><i class="fa-solid fa-triangle-exclamation"></i> Lost Item</span>
+                        </label>
+                        <label class="type-opt type-opt-found">
+                            <input type="radio" name="reportType" value="FOUND" id="radio-type-found">
+                            <span><i class="fa-solid fa-hand-holding-heart"></i> Found Item</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col">
+                        <label>Item Name *</label>
+                        <input type="text" id="rep-name" required placeholder="e.g. Sony WH-1000XM4 Headphones">
+                    </div>
+                    <div class="form-group col">
+                        <label>Category *</label>
+                        <select id="rep-category" required>
+                            <option value="">Select Category...</option>
+                            <option value="1">1. Electronics</option>
+                            <option value="2">2. Accessories</option>
+                            <option value="3">3. Documents</option>
+                            <option value="4">4. Clothing</option>
+                            <option value="5">5. Bags</option>
+                            <option value="6">6. Others</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col">
+                        <label>Location *</label>
+                        <input type="text" id="rep-location" required placeholder="e.g. Library 2nd Floor, Desk 14">
+                    </div>
+                    <div class="form-group col">
+                        <label>Date *</label>
+                        <input type="date" id="rep-date" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Detailed Description</label>
+                    <textarea id="rep-desc" rows="3" placeholder="Color, brand markings, stickers, distinctive scratches, or specifics..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-paper-plane"></i> Submit Report
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Claim Item -->
+    <div class="modal-overlay" id="modal-claim">
+        <div class="modal-card">
+            <button class="modal-close" onclick="closeModal('modal-claim')">&times;</button>
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-file-signature"></i> Claim This Item</h3>
+                <p>Provide proof of ownership for administrator review.</p>
+            </div>
+
+            <div class="claim-item-summary" id="claim-summary">
+                <!-- Populated dynamically -->
+            </div>
+
+            <form id="form-claim" onsubmit="handleClaimSubmit(event)">
+                <input type="hidden" id="claim-item-id">
+                <div class="form-group">
+                    <label>Reason &amp; Proof of Ownership *</label>
+                    <textarea id="claim-reason" rows="4" required placeholder="Describe identifying marks, wallpaper, lock screen PIN, contents inside, receipt, or unique details that only the true owner would know..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fa-solid fa-check"></i> Submit Claim for Review
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
